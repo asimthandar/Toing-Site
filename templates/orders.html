@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Orders — Toing{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Your orders</h1>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Toing order history</h2>
+    <span class="live"><i></i>live</span>
+  </div>
+
+  {% if error %}
+    <div class="state">
+      <div class="state-icon">🔐</div>
+      <h3>{{ 'Session expired' if expired else 'Orders did not load' }}</h3>
+      <p>{{ error }}</p>
+      {% if expired %}
+        <form method="post" action="{{ url_for('logout') }}">
+          <button class="btn primary" type="submit">Log in again</button>
+        </form>
+      {% else %}
+        <a class="btn" href="{{ url_for('orders_page') }}">Retry</a>
+      {% endif %}
+    </div>
+  {% elif not live %}
+    <div class="state">
+      <div class="state-icon">🧾</div>
+      <h3>No Toing orders yet</h3>
+      <p>Orders you place in the Toing app with +91 {{ me.mobile }} show up here.</p>
+      <a class="btn primary" href="{{ url_for('home') }}">Find something to eat</a>
+    </div>
+  {% else %}
+    <div class="order-list">
+      {% for o in live %}
+        <article class="order-card">
+          <div class="order-card-top">
+            <b>{{ o.restaurant or 'Toing order' }}</b>
+            {% if o.status %}<span class="status-pill">{{ o.status }}</span>{% endif %}
+          </div>
+          {% if o.items %}<p class="order-items">{{ o.items }}</p>{% endif %}
+          <div class="order-card-foot">
+            <span class="muted">#{{ o.id }}{% if o.when %} · {{ o.when }}{% endif %}</span>
+            <b>{{ o.total|money }}</b>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Preview drafts</h2>
+    <span class="count">{{ drafts|length }}</span>
+  </div>
+  {% if not drafts %}
+    <p class="section-sub">Orders you place in this preview are listed here, saved in this browser.</p>
+  {% else %}
+    <div class="order-list">
+      {% for o in drafts %}
+        <a class="order-card" href="{{ url_for('order_detail', order_id=o.id) }}">
+          <div class="order-card-top">
+            <b>{{ o.restaurant }}</b>
+            <span class="status-pill">{{ o.status }}</span>
+          </div>
+          <p class="order-items">
+            {% for item in o['items'] %}{{ item.name }} × {{ item.qty }}{{ ', ' if not loop.last }}{% endfor %}
+          </p>
+          <div class="order-card-foot">
+            <span class="muted">#{{ o.id }} · {{ o.when }}</span>
+            <b>{{ o.bill.total|money }}</b>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

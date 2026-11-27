@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_parts.html" import restaurant_card with context %}
+{% block title %}Favourites — Toing{% endblock %}
+
+{% block content %}
+<a class="icon-back" href="{{ url_for('account') }}">← Account</a>
+<h1 class="page-title">Favourites</h1>
+<p class="section-sub">Restaurants you saved with the heart button.</p>
+
+{% if not favorites %}
+  <div class="state">
+    <div class="state-icon">💜</div>
+    <h3>No favourites yet</h3>
+    <p>Tap the heart on any restaurant to keep it here for next time.</p>
+    <a class="btn primary" href="{{ url_for('home') }}">Browse restaurants</a>
+  </div>
+{% else %}
+  <div class="rgrid">
+    {% for r in favorites %}{{ restaurant_card(r) }}{% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

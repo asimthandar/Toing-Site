@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Account — Toing{% endblock %}
+
+{% block content %}
+{% if not account %}
+  <section class="auth auth-inline">
+    <div class="auth-hero">
+      <span class="auth-mark">T</span>
+      <h1>Log in to Toing</h1>
+      <p class="auth-sub">Your Toing account gives you live order history and checkout with your saved number.</p>
+    </div>
+    <a class="btn primary block" href="{{ url_for('login') }}">Log in or sign up</a>
+    <p class="auth-note">Login uses a real Toing OTP. This preview never asks for a password.</p>
+  </section>
+{% else %}
+  <section class="profile">
+    <div class="profile-avatar">{{ initial }}</div>
+    <div class="profile-text">
+      <h1>{{ account.name or 'Toing customer' }}</h1>
+      <p>+91 {{ account.mobile }}</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>This session</h2>
+    <div class="rows">
+      <div class="row"><span>Customer ID</span><b>{{ account.customerId }}</b></div>
+      <div class="row"><span>Order history</span><a href="{{ url_for('orders_page') }}">Open →</a></div>
+      <div class="row"><span>Preview drafts</span><b>{{ drafts|length }}</b></div>
+    </div>
+  </section>
+{% endif %}
+
+{% if accounts %}
+  <section class="card">
+    <div class="section-head">
+      <h2>Saved accounts</h2>
+      <span class="count">{{ accounts|length }} / 5</span>
+    </div>
+    {% for a in accounts %}
+      <div class="acct-row">
+        <span class="acct-avatar">{{ (a.name or 'T')[:2]|upper }}</span>
+        <span class="acct-info">
+          <b>{{ a.name or 'Toing customer' }}</b>
+          <small>+91 {{ a.mobile }}{% if a.id == active_account_id %} · active{% endif %}</small>
+        </span>
+        {% if a.id == active_account_id %}
+          <span class="mini-pill">Using</span>
+        {% else %}
+          <form method="post" action="{{ url_for('account_switch') }}">
+            <input type="hidden" name="account_id" value="{{ a.id }}">
+            <input type="hidden" name="next" value="{{ url_for('account') }}">
+            <button class="link-btn" type="submit">Use</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('account_remove') }}">
+          <input type="hidden" name="account_id" value="{{ a.id }}">
+          <button class="link-btn danger" type="submit">Remove</button>
+        </form>
+      </div>
+    {% endfor %}
+    <a class="add-more" href="{{ url_for('login') }}">+ Add another account</a>
+  </section>
+{% endif %}
+
+<section class="card">
+  <h2>Saved addresses</h2>
+  {% if addresses %}
+    <div class="addr-list">
+      {% for a in addresses %}
+        <div class="addr-row">
+          <span class="addr-body">
+            <span class="addr-top">
+              <b>{{ a.label }}</b>
+              {% if a.id == selected_id %}<span class="mini-pill">Default</span>{% endif %}
+            </span>
+            <small>{{ a.name }} · {{ a.house }}</small>
+            <small>{{ a.area }}, {{ a.city }}{% if a.pincode %} {{ a.pincode }}{% endif %} · +91 {{ a.phone }}</small>
+          </span>
+          <form method="post" action="{{ url_for('address_delete') }}">
+            <input type="hidden" name="address_id" value="{{ a.id }}">
+            <input type="hidden" name="next" value="{{ url_for('account') }}">
+            <button class="link-btn danger" type="submit">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">No address saved yet — it is saved after your first checkout.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Your Toing</h2>
+  <div class="rows">
+    <div class="row"><span>Favourites</span><a href="{{ url_for('favorites_page') }}">{{ favorite_count }} saved →</a></div>
+    <div class="row"><span>Offers &amp; coupons</span><a href="{{ url_for('offers_page') }}">View →</a></div>
+    <div class="row"><span>Delivery area</span><a href="{{ url_for('location_page') }}">{{ loc.title }} →</a></div>
+    <div class="row"><span>Refer cash</span><b>{{ refer_cash|money }} available</b></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Tools</h2>
+  <div class="stats">
+    <div class="stat"><b>{{ accounts|length }}</b><span>Accounts</span></div>
+    <div class="stat"><b>{{ drafts|length }}</b><span>Drafts</span></div>
+    <div class="stat"><b>{{ favorite_count }}</b><span>Favourites</span></div>
+    <div class="stat"><b>{{ address_count }}</b><span>Addresses</span></div>
+    <div class="stat"><b>{{ 'On' if incognito else 'Off' }}</b><span>Incognito</span></div>
+    <div class="stat"><b>{{ cart.count }}</b><span>In cart</span></div>
+  </div>
+  <div class="rows">
+    <div class="row"><span>Export my data</span><a href="{{ url_for('account_export') }}">Download JSON →</a></div>
+    {% if last_order %}
+      <div class="row"><span>Last incognito order</span><a href="{{ url_for('order_detail', order_id=last_order.id) }}">#{{ last_order.id }} →</a></div>
+    {% endif %}
+  </div>
+  {% if cart.count %}
+    <form method="post" action="{{ url_for('cart_clear') }}">
+      <button class="btn ghost block" type="submit">Clear cart ({{ cart.count }} items)</button>
+    </form>
+  {% endif %}
+</section>
+
+{% if account %}
+  <form method="post" action="{{ url_for('logout') }}">
+    <button class="btn block" type="submit">Log out</button>
+  </form>
+  <p class="note">Your Toing session lives in this browser only. Logging out keeps your cart and saved accounts.</p>
+{% endif %}
+{% endblock %}

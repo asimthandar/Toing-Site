@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Log in — Toing{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-hero">
+    <span class="auth-mark">T</span>
+    <h1>Log in or sign up</h1>
+    <p class="auth-sub">Enter your mobile number. Toing sends a real OTP — the same login the app uses.</p>
+  </div>
+
+  <form class="auth-form" method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>Mobile number</span>
+      <div class="phone-input">
+        <span class="cc">+91</span>
+        <input name="mobile" value="{{ mobile }}" inputmode="numeric" autocomplete="tel-national"
+               maxlength="10" placeholder="10-digit number" required autofocus>
+      </div>
+    </label>
+    <button class="btn primary block" type="submit">Send OTP</button>
+  </form>
+
+  {% if accounts %}
+    <section class="card">
+      <h2>Use a saved account</h2>
+      {% for a in accounts %}
+        <div class="acct-row">
+          <span class="acct-avatar">{{ (a.name or 'T')[:2]|upper }}</span>
+          <span class="acct-info">
+            <b>{{ a.name or 'Toing customer' }}</b>
+            <small>+91 {{ a.mobile }}</small>
+          </span>
+          <form method="post" action="{{ url_for('account_switch') }}">
+            <input type="hidden" name="account_id" value="{{ a.id }}">
+            <input type="hidden" name="next" value="{{ next or url_for('home') }}">
+            <button class="link-btn" type="submit">Use</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  <details class="auth-json">
+    <summary>Log in with session JSON</summary>
+    <form method="post" action="{{ url_for('login_json') }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <p class="note">Paste the Toing login JSON (token, tid, sid, deviceId…) from the app or an earlier session.</p>
+      <textarea name="session_json" rows="5" placeholder='{"mobile": "9xxxxxxxxx", "token": "…", "tid": "…", "sid": "…"}' required></textarea>
+      <button class="btn block" type="submit">Log in with JSON</button>
+    </form>
+  </details>
+
+  <p class="auth-note">
+    Only a real Toing OTP works — nothing is accepted locally. This preview stores
+    your Toing session in this browser only.
+  </p>
+</section>
+{% endblock %}

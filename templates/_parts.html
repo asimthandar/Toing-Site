@@ -1,0 +1,145 @@
+{% macro veg_dot(is_veg) -%}
+<span class="veg-dot {{ 'veg' if is_veg is sameas true else ('nonveg' if is_veg is sameas false else 'unknown') }}"
+      title="{{ 'Veg' if is_veg is sameas true else ('Non-veg' if is_veg is sameas false else 'Veg / non-veg not listed') }}"></span>
+{%- endmacro %}
+
+{% macro filters(veg, rating, sort, sorts, dish=False, fast=False, cuisines=None, cuisine='') -%}
+<div class="filters" aria-label="Filters">
+  <a class="fchip {{ 'on' if veg }}" href="{{ qurl(veg=(None if veg else '1')) }}">{{ 'Veg only' if dish else 'Pure veg' }}</a>
+  {% if not dish %}
+    <a class="fchip {{ 'on' if rating }}" href="{{ qurl(rating=(None if rating else '4')) }}">★ 4.0+</a>
+    <a class="fchip {{ 'on' if fast }}" href="{{ qurl(fast=(None if fast else '1')) }}">⚡ Fast</a>
+  {% endif %}
+  {% for key, label in sorts.items() %}
+    <a class="fchip sort {{ 'on' if sort == key }}" href="{{ qurl(sort=(None if key == 'relevance' else key)) }}">
+      {{ 'Sort: ' if loop.first }}{{ label }}
+    </a>
+  {% endfor %}
+  {% if veg or rating or fast or cuisine or sort != 'relevance' %}
+    <a class="fchip clear" href="{{ qurl(veg=None, rating=None, fast=None, cuisine=None, sort=None) }}">Clear</a>
+  {% endif %}
+</div>
+{% if cuisines %}
+  <div class="chips-row cuisine-row" aria-label="Cuisines">
+    {% for name in cuisines %}
+      <a class="chip {{ 'on' if cuisine|lower == name|lower }}" href="{{ qurl(cuisine=(None if cuisine|lower == name|lower else name)) }}">{{ name }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
+{%- endmacro %}
+
+{% macro restaurant_card(r) -%}
+<div class="rcard-wrap">
+  <a class="rcard" href="{{ url_for('restaurant_page', restaurant_id=r.id) }}">
+    <div class="rcard-media">
+      {% if r.imageId %}
+        <img src="{{ img(r.imageId, 508) }}" alt="{{ r.name }}" loading="lazy" width="508" height="318">
+      {% else %}
+        <div class="ph">🍽</div>
+      {% endif %}
+      {% if r.discountHeader %}
+        <span class="badge-offer">{{ r.discountHeader }}{% if r.discountSubHeader %} · {{ r.discountSubHeader }}{% endif %}</span>
+      {% endif %}
+      {% if r.slaString %}<span class="badge-eta">{{ r.slaString }}</span>{% endif %}
+      {% if not r.isOpen %}<span class="badge-closed">Closed</span>{% endif %}
+    </div>
+    <div class="rcard-body">
+      <div class="rcard-top">
+        <h3>{{ r.name }}</h3>
+        {% if r.avgRating %}
+          <span class="rating">{{ r.avgRating }} ★</span>
+        {% else %}
+          <span class="rating new">NEW</span>
+        {% endif %}
+      </div>
+      <p class="rcard-meta">{{ r.cuisines|join(', ') }}</p>
+      <p class="rcard-foot">{{ r.areaName }}{% if r.costForTwoMessage %} · {{ r.costForTwoMessage }}{% endif %}</p>
+    </div>
+  </a>
+  <form class="fav-form" method="post" action="{{ url_for('favorites_toggle') }}">
+    <input type="hidden" name="restaurant_id" value="{{ r.id }}">
+    <input type="hidden" name="name" value="{{ r.name }}">
+    <input type="hidden" name="cuisines" value="{{ r.cuisines|join(',') }}">
+    <input type="hidden" name="area" value="{{ r.areaName or '' }}">
+    <input type="hidden" name="rating" value="{{ r.avgRating or '' }}">
+    <input type="hidden" name="img" value="{{ r.imageId or '' }}">
+    <input type="hidden" name="sla" value="{{ r.slaString or '' }}">
+    <input type="hidden" name="fee" value="{{ '' if r.get('deliveryFee') is none else r.get('deliveryFee') }}">
+    <input type="hidden" name="offer" value="{{ r.discountHeader or '' }}">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="fav-btn {{ 'on' if r.id in fav_ids }}" type="submit"
+            aria-label="{{ 'Remove from favourites' if r.id in fav_ids else 'Save to favourites' }}"
+            aria-pressed="{{ 'true' if r.id in fav_ids else 'false' }}">♥</button>
+  </form>
+</div>
+{%- endmacro %}
+
+{% macro dish_row(d, rest, qty, next_url, show_rest=False) -%}
+<article class="dish">
+  <div class="dish-info">
+    {{ veg_dot(d.isVeg) }}
+    {% if d.category %}<p class="dish-cat">{{ d.category }}</p>{% endif %}
+    <h3>{{ d.name }}</h3>
+    <p class="dish-price">{{ d.price|money }}</p>
+    {% if show_rest %}
+      <a class="dish-from" href="{{ url_for('restaurant_page', restaurant_id=rest.id, name=rest.name, cuisines=rest.cuisines|join(','), area=rest.areaName, rating=rest.avgRating or '', img=rest.imageId) }}">{{ rest.name }}{% if rest.areaName %} · {{ rest.areaName }}{% endif %}</a>
+    {% endif %}
+    {% if d.description %}<p class="dish-desc">{{ d.description }}</p>{% endif %}
+  </div>
+  <div class="dish-side">
+    <div class="dish-media">
+      {% if d.imageId %}
+        <img src="{{ img(d.imageId, 320) }}" alt="{{ d.name }}" loading="lazy" width="320" height="240">
+      {% else %}
+        <div class="ph">🍲</div>
+      {% endif %}
+    </div>
+    <form class="add-form" method="post" action="{{ url_for('cart_add') }}">
+      <input type="hidden" name="restaurant_id" value="{{ rest.id }}">
+      <input type="hidden" name="restaurant_name" value="{{ rest.name }}">
+      <input type="hidden" name="restaurant_image" value="{{ rest.get('imageId') or '' }}">
+      <input type="hidden" name="delivery_fee" value="{{ '' if rest.get('deliveryFee') is none else rest.get('deliveryFee') }}">
+      <input type="hidden" name="dish_id" value="{{ d.id }}">
+      <input type="hidden" name="name" value="{{ d.name }}">
+      <input type="hidden" name="price" value="{{ d.price }}">
+      <input type="hidden" name="image" value="{{ d.imageId or '' }}">
+      <input type="hidden" name="veg" value="{{ '1' if d.isVeg is sameas true else '0' }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <button class="add-btn {{ 'in' if qty.get(d.id) }}" type="submit" data-qty="{{ qty.get(d.id) or 0 }}"
+              {{ 'disabled' if not d.inStock }}>
+        {% if not d.inStock %}Sold out{% elif qty.get(d.id) %}{{ qty.get(d.id) }} in cart{% else %}ADD{% endif %}
+      </button>
+    </form>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro cart_bar(cart) -%}
+{% if cart.count %}
+<div class="cta-bar" id="cartBar">
+  <div class="cta-bar-inner">
+    <div class="cta-info">
+      <b data-cart-count>{{ cart.count }} item{{ '' if cart.count == 1 else 's' }}</b>
+      <span data-cart-total>{{ cart.total|money }}</span>
+    </div>
+    <a class="cta-btn" href="{{ url_for('cart_view') }}">View cart</a>
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro bill_lines(bill) -%}
+<div class="bill-row"><span>Item total</span><b>{{ bill.item_total|money }}</b></div>
+{% if bill.coupon_off %}
+  <div class="bill-row discount"><span>Coupon{% if bill.coupon_code %} · {{ bill.coupon_code }}{% endif %}</span><b>− {{ bill.coupon_off|money }}</b></div>
+{% endif %}
+{% if bill.refer_off %}
+  <div class="bill-row discount"><span>Refer cash</span><b>− {{ bill.refer_off|money }}</b></div>
+{% endif %}
+<div class="bill-row"><span>GST (5%)</span><b>{{ bill.gst|money }}</b></div>
+<div class="bill-row">
+  <span>Delivery fee{% if bill.delivery_estimated %} <em class="est">est.</em>{% endif %}</span>
+  <b>{{ bill.delivery|money }}</b>
+</div>
+<div class="bill-total"><span>To pay</span><b>{{ bill.total|money }}</b></div>
+{%- endmacro %}

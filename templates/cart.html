@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "_parts.html" import bill_lines with context %}
+{% block title %}Cart — Toing{% endblock %}
+{% block bodyclass %}{{ 'with-cta' if cart.lines }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Your cart</h1>
+
+{% if not cart.lines %}
+  <div class="state">
+    <div class="state-icon">🛒</div>
+    <h3>Your cart is empty</h3>
+    <p>Add a dish from a restaurant near {{ loc.title }} and it will show up here.</p>
+    <a class="btn primary" href="{{ url_for('home') }}">Browse restaurants</a>
+  </div>
+{% else %}
+  <div class="cart-layout">
+  <div class="cart-main">
+  <div class="cart-rest">
+    {% if cart.restaurant.image %}
+      <img src="{{ img(cart.restaurant.image, 160) }}" alt="{{ cart.restaurant.name }}" width="48" height="48">
+    {% endif %}
+    <div class="cart-rest-text">
+      <b>{{ cart.restaurant.name }}</b>
+      <small>Delivering to {{ loc.title }}</small>
+    </div>
+    <form method="post" action="{{ url_for('cart_clear') }}">
+      <button class="link-btn danger" type="submit">Clear</button>
+    </form>
+  </div>
+
+  <div class="cart-lines">
+    {% for l in cart.lines %}
+      <article class="cart-line">
+        <div class="cart-line-media">
+          {% if l.image %}<img src="{{ img(l.image, 160) }}" alt="{{ l.name }}" loading="lazy" width="56" height="56">{% else %}<div class="ph">🍲</div>{% endif %}
+        </div>
+        <div class="cart-line-body">
+          <span class="cart-line-name">
+            <span class="veg-dot {{ 'veg' if l.veg else 'nonveg' }}"></span>
+            {{ l.name }}
+          </span>
+          <small>{{ l.price|money }} each</small>
+        </div>
+        <div class="cart-line-side">
+          <div class="stepper">
+            <form method="post" action="{{ url_for('cart_qty') }}">
+              <input type="hidden" name="dish_id" value="{{ l.id }}">
+              <input type="hidden" name="delta" value="-1">
+              <button type="submit" aria-label="Remove one {{ l.name }}">−</button>
+            </form>
+            <span>{{ l.qty }}</span>
+            <form method="post" action="{{ url_for('cart_qty') }}">
+              <input type="hidden" name="dish_id" value="{{ l.id }}">
+              <input type="hidden" name="delta" value="1">
+              <button type="submit" aria-label="Add one {{ l.name }}" {{ 'disabled' if l.qty >= 12 }}>+</button>
+            </form>
+          </div>
+          <b class="line-total">{{ (l.price * l.qty)|money }}</b>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <a class="add-more" href="{{ url_for('restaurant_page', restaurant_id=cart.restaurant.id, name=cart.restaurant.name) }}">
+    + Add more from {{ cart.restaurant.name }}
+  </a>
+
+  <div class="incognito-row">
+    <div class="incog-icon">🕵️</div>
+    <div class="incog-text">
+      <b>Incognito mode</b>
+      <small>{{ 'On — this order won’t be saved to preview drafts' if incognito else 'Off — orders are saved to preview drafts' }}</small>
+    </div>
+    <form method="post" action="{{ url_for('cart_incognito') }}">
+      <button class="switch {{ 'on' if incognito }}" type="submit" role="switch"
+              aria-checked="{{ 'true' if incognito else 'false' }}" aria-label="Incognito mode">
+        <span></span>
+      </button>
+    </form>
+  </div>
+
+  </div>
+  <aside class="cart-aside">
+  <section class="card bill-card">
+    <h2>Bill details</h2>
+    {{ bill_lines(bill) }}
+    {% if bill.coupon_msg %}<p class="note {{ 'warn' if not bill.coupon_off }}">{{ bill.coupon_msg }}</p>{% endif %}
+    {% if bill.refer_msg %}<p class="note">{{ bill.refer_msg }}</p>{% endif %}
+
+    <form class="coupon-form" method="post" action="{{ url_for('cart_coupon') }}">
+      <label for="coupon">Coupon</label>
+      <div class="coupon-row">
+        <input id="coupon" name="code" value="{{ session.get('coupon') or '' }}" placeholder="Enter code"
+               autocomplete="off" autocapitalize="characters">
+        <button class="btn ghost" type="submit">{{ 'Change' if session.get('coupon') else 'Apply' }}</button>
+      </div>
+      {% if session.get('coupon') %}
+        <button class="link-btn tiny" type="submit" name="code" value="">Remove coupon</button>
+      {% endif %}
+    </form>
+
+    {% if coupons %}
+      <div class="coupon-chips">
+        {% for c in coupons %}
+          <form method="post" action="{{ url_for('cart_coupon') }}">
+            <input type="hidden" name="code" value="{{ c.code }}">
+            <button class="chip" type="submit">{{ c.code }}</button>
+          </form>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <p class="note">GST is 5% on the discounted food total. Delivery fee is Swiggy's own when published, otherwise marked “est.”.</p>
+  </section>
+  </aside>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block ctabar %}
+{% if cart.lines %}
+<div class="cta-bar">
+  <div class="cta-bar-inner">
+    <div class="cta-info">
+      <b>{{ cart.lines|length }} item{{ '' if cart.lines|length == 1 else 's' }}</b>
+      <span>{{ bill.total|money }}</span>
+    </div>
+    <a class="cta-btn" href="{{ url_for('checkout') }}">Checkout</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

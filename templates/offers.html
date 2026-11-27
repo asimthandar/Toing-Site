@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_parts.html" import restaurant_card with context %}
+{% block title %}Offers — Toing{% endblock %}
+
+{% block content %}
+<a class="icon-back" href="{{ url_for('home') }}">← Home</a>
+<h1 class="page-title">Offers</h1>
+<p class="section-sub">Only codes verified against the real bill rules are listed here — anything else is validated by Toing at checkout.</p>
+
+<section class="section">
+  <div class="section-head"><h2>Coupons</h2><span class="count">{{ coupons|length }}</span></div>
+  <div class="offer-list">
+    {% for c in coupons %}
+      <article class="coupon-card">
+        <div class="coupon-top">
+          <b>{{ c.code }}</b>
+          {% if c.off %}<span class="coupon-off">₹{{ c.off }} off</span>{% endif %}
+          {% if c.cashback %}<span class="coupon-off">₹{{ c.cashback }} cashback</span>{% endif %}
+        </div>
+        <p class="coupon-desc">{{ c.desc }}</p>
+        <p class="note">{% if c.min %}Minimum cart ₹{{ c.min }} · {% endif %}Apply it in the cart.</p>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Restaurant deals</h2>
+    <span class="live"><i></i>live</span>
+  </div>
+  {% if error %}
+    <div class="state">
+      <div class="state-icon">😕</div>
+      <h3>Offers did not load</h3>
+      <p>{{ error }}</p>
+      <a class="btn" href="{{ url_for('offers_page') }}">Retry</a>
+    </div>
+  {% elif not offers %}
+    <div class="state">
+      <div class="state-icon">🏷</div>
+      <h3>No restaurant deals right now</h3>
+      <p>Swiggy is not advertising a discount for the restaurants delivering to {{ loc.title }}.</p>
+    </div>
+  {% else %}
+    <div class="rgrid">
+      {% for r in offers %}{{ restaurant_card(r) }}{% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

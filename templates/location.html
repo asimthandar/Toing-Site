@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Delivery area — Toing{% endblock %}
+
+{% block content %}
+<a class="icon-back" href="{{ url_for('home') }}">← Back</a>
+<h1 class="page-title">Delivery area</h1>
+<p class="section-sub">Restaurants, prices and ETAs change with the area you pick.</p>
+
+<button class="btn ghost block geo-btn" type="button" data-geo>
+  <span class="geo-dot"></span> Use my current location
+</button>
+
+<ul class="area-list">
+  {% for slug, place in places.items() %}
+    <li>
+      <a href="{{ url_for('set_location', place=slug) }}" class="{{ 'on' if place.title == loc.title }}">
+        <span class="area-text">
+          <b>{{ place.title }}</b>
+          <small>{{ place.sub }}</small>
+        </span>
+        {% if place.title == loc.title %}<span class="tick-small">✓</span>{% endif %}
+      </a>
+    </li>
+  {% endfor %}
+</ul>
+
+<p class="note">GPS coordinates are reverse-geocoded with OpenStreetMap, so the area name is real and never guessed.</p>
+{% endblock %}

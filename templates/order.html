@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_parts.html" import bill_lines with context %}
+{% block title %}Order {{ o.id }} — Toing{% endblock %}
+
+{% block content %}
+<section class="receipt">
+  <div class="receipt-head">
+    <div class="tick">✓</div>
+    <div>
+      <h1>Order placed</h1>
+      <p class="muted">#{{ o.id }} · {{ o.when }}</p>
+    </div>
+  </div>
+
+  <p class="status-pill">{{ o.status }}</p>
+
+  <section class="card">
+    <h2>{{ o.restaurant }}</h2>
+    <ul class="mini-items">
+      {% for item in o['items'] %}
+        <li><span>{{ item.name }} × {{ item.qty }}</span><b>{{ item.line|money }}</b></li>
+      {% endfor %}
+    </ul>
+    {{ bill_lines(o.bill) }}
+    {% if o.incognito %}
+      <p class="note">🕵️ Incognito order — hidden from your preview drafts.</p>
+    {% endif %}
+    {% if o.bill.refer_msg %}<p class="note">{{ o.bill.refer_msg }}</p>{% endif %}
+    <p class="note warn">
+      This order is saved in this browser only — Toing has not charged you and no rider is assigned.
+      Pay this bill in the Toing app to complete it for real.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Delivering to</h2>
+    <p class="addr">
+      <b>{{ o.address.name }}</b>{% if o.address_label %} <span class="status-pill">{{ o.address_label }}</span>{% endif %}<br>
+      {{ o.address.house }}<br>
+      {{ o.address.area }}, {{ o.address.city }}{% if o.address.pincode %} {{ o.address.pincode }}{% endif %}<br>
+      <span class="muted">+91 {{ o.address.phone }}</span>
+    </p>
+    {% if o.instructions %}
+      <p class="note"><b>Instructions:</b> {{ o.instructions }}</p>
+    {% endif %}
+  </section>
+
+  <div class="receipt-actions">
+    <form method="post" action="{{ url_for('order_repeat', order_id=o.id) }}">
+      <button class="btn primary block" type="submit">Order again</button>
+    </form>
+    <a class="btn ghost block" href="{{ url_for('orders_page') }}">See my orders</a>
+  </div>
+  <a class="link-btn tiny" href="{{ url_for('home') }}">Order something else</a>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_parts.html" import restaurant_card, dish_row, cart_bar, filters with context %}
+{% block title %}{% if q %}{{ q }} — search{% else %}Search{% endif %} · Toing{% endblock %}
+{% block bodyclass %}{{ 'with-cta' if cart.count }}{% endblock %}
+
+{% block content %}
+<div class="search-wrap">
+  <form class="search-pill" action="{{ url_for('search_page') }}" method="get" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input type="search" name="q" value="{{ q }}" placeholder="Search dishes, restaurants"
+           aria-label="Search dishes or restaurants" autocomplete="off" autocapitalize="none"
+           {% if not q %}autofocus{% endif %}>
+    {% if tab == 'restaurant' %}<input type="hidden" name="tab" value="restaurant">{% endif %}
+  </form>
+</div>
+
+{% if not q %}
+  <div class="state">
+    <div class="state-icon">🔎</div>
+    <h3>What are you craving?</h3>
+    <p>Search a dish like “biryani” or a restaurant name — results come live from Swiggy.</p>
+  </div>
+
+  {% if recent %}
+    <section class="section">
+      <div class="section-head"><h2>Recent searches</h2></div>
+      <div class="chips-row">
+        {% for term in recent %}
+          <a class="chip" href="{{ url_for('search_page', q=term) }}">{{ term }}</a>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <nav class="cats" aria-label="Popular searches">
+    {% for name, emoji in categories %}
+      <a class="cat" href="{{ url_for('search_page', q=name) }}">
+        <span class="cat-emoji">{{ emoji }}</span><span class="cat-label">{{ name }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+{% else %}
+  <div class="seg" role="tablist">
+    <a role="tab" class="{{ 'on' if tab == 'dish' }}" href="{{ url_for('search_page', q=q) }}">
+      Dishes{% if dishes %}<span>{{ dishes|length }}</span>{% endif %}
+    </a>
+    <a role="tab" class="{{ 'on' if tab == 'restaurant' }}" href="{{ url_for('search_page', q=q, tab='restaurant') }}">
+      Restaurants{% if restaurants %}<span>{{ restaurants|length }}</span>{% endif %}
+    </a>
+  </div>
+
+  {% if tab == 'dish' %}
+    {{ filters(veg, rating, sort, dish_sorts, True) }}
+  {% else %}
+    {{ filters(veg, rating, sort, rest_sorts, False, fast, cuisines, cuisine) }}
+  {% endif %}
+
+  {% if error %}
+    <div class="state">
+      <div class="state-icon">😕</div>
+      <h3>Search did not go through</h3>
+      <p>{{ error }}</p>
+      <a class="btn" href="{{ url_for('search_page', q=q, tab=tab) }}">Try again</a>
+    </div>
+  {% elif tab == 'restaurant' %}
+    {% if not restaurants %}
+      <div class="state">
+        <div class="state-icon">🍽</div>
+        <h3>No restaurants for “{{ q }}”</h3>
+        <p>Try a shorter word, change the filters, or check the dishes tab.</p>
+      </div>
+    {% else %}
+      <div class="rgrid">
+        {% for r in restaurants %}{{ restaurant_card(r) }}{% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    {% if not dishes %}
+      <div class="state">
+        <div class="state-icon">🍽</div>
+        <h3>No dishes for “{{ q }}”</h3>
+        <p>Try a shorter word, change the filters, or switch to restaurants.</p>
+      </div>
+    {% else %}
+      <div class="dish-list">
+        {% for d in dishes %}{{ dish_row(d, d.restaurant, qty, request.full_path, True) }}{% endfor %}
+      </div>
+    {% endif %}
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block ctabar %}{{ cart_bar(cart) }}{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_parts.html" import restaurant_card, cart_bar, filters with context %}
+{% block title %}Toing — order food from {{ loc.title }}{% endblock %}
+{% block bodyclass %}{{ 'with-cta' if cart.count }}{% endblock %}
+
+{% block content %}
+<section class="greet">
+  <p class="greet-hi">{{ 'Hi ' ~ me.name.split(' ')[0] if me and me.name else 'Hungry?' }}</p>
+  <h1>What would you like to eat?</h1>
+</section>
+
+<div class="search-wrap">
+  <form class="search-pill" action="{{ url_for('search_page') }}" method="get" role="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <input type="search" name="q" placeholder="Search dishes, restaurants" aria-label="Search dishes or restaurants"
+           autocomplete="off" autocapitalize="none">
+  </form>
+</div>
+
+<nav class="cats" aria-label="Browse by category">
+  {% for name, emoji in categories %}
+    <a class="cat" href="{{ url_for('search_page', q=name) }}">
+      <span class="cat-emoji">{{ emoji }}</span>
+      <span class="cat-label">{{ name }}</span>
+    </a>
+  {% endfor %}
+</nav>
+
+{% if offers %}
+<section class="offers" aria-label="Offers">
+  {% for r in offers %}
+    <a class="offer" href="{{ url_for('restaurant_page', restaurant_id=r.id) }}">
+      <b>{{ r.discountHeader }}</b>
+      <span>{{ r.discountSubHeader or r.name }}</span>
+    </a>
+  {% endfor %}
+  <a class="offer all" href="{{ url_for('offers_page') }}">
+    <b>All offers</b>
+    <span>Coupons &amp; restaurant deals</span>
+  </a>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="section-head">
+    <h2>Restaurants near you</h2>
+    <span class="live"><i></i>live</span>
+  </div>
+  <p class="section-sub">
+    {% if restaurants %}
+      {{ restaurants|length }}{% if total and total != restaurants|length %} of {{ total }}{% endif %} places delivering to {{ loc.title }}
+    {% else %}
+      Live list for {{ loc.title }}
+    {% endif %}
+  </p>
+
+  {{ filters(veg, rating, sort, rest_sorts, False, fast, cuisines, cuisine) }}
+
+  {% if error %}
+    <div class="state">
+      <div class="state-icon">😕</div>
+      <h3>Swiggy is not answering right now</h3>
+      <p>{{ error }}</p>
+      <a class="btn" href="{{ url_for('home') }}">Try again</a>
+    </div>
+  {% elif not restaurants and total %}
+    <div class="state">
+      <div class="state-icon">🔍</div>
+      <h3>Nothing matches those filters</h3>
+      <p>{{ total }} restaurants are delivering, but none match veg / rating filters.</p>
+      <a class="btn" href="{{ qurl(veg=None, rating=None) }}">Clear filters</a>
+    </div>
+  {% elif not restaurants %}
+    <div class="state">
+      <div class="state-icon">🍽</div>
+      <h3>No restaurants here yet</h3>
+      <p>Swiggy returned no restaurants for {{ loc.title }}. Try another area.</p>
+      <a class="btn" href="{{ url_for('location_page') }}">Change area</a>
+    </div>
+  {% else %}
+    <div class="rgrid">
+      {% for r in restaurants %}{{ restaurant_card(r) }}{% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<footer class="foot">
+  <span class="live"><i></i>Live Swiggy catalog</span>
+  <p>Restaurants, dishes, prices and fees are live. Preview orders are saved in this browser only.</p>
+</footer>
+{% endblock %}
+
+{% block ctabar %}{{ cart_bar(cart) }}{% endblock %}

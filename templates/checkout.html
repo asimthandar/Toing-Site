@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% from "_parts.html" import bill_lines with context %}
+{% block title %}Checkout — Toing{% endblock %}
+{% block bodyclass %}with-cta{% endblock %}
+
+{% block content %}
+<a class="icon-back" href="{{ url_for('cart_view') }}">← Cart</a>
+<h1 class="page-title">Checkout</h1>
+
+<p class="signed-in">
+  <span class="tick-small">✓</span> Logged in as <b>{{ me.name or ('+91 ' ~ me.mobile) }}</b>
+  {% if me.name %}<span class="muted">· +91 {{ me.mobile }}</span>{% endif %}
+</p>
+
+<form method="post" action="{{ url_for('checkout_place') }}" class="checkout-form" id="checkoutForm" novalidate>
+  <div class="checkout-grid">
+    <div class="checkout-main">
+      <section class="card">
+        <h2>Delivery address</h2>
+
+        {% if addresses %}
+          <div class="addr-list">
+            {% for a in addresses %}
+              <label class="addr-option">
+                <input type="radio" name="address_id" value="{{ a.id }}" {{ 'checked' if a.id == selected_id }}>
+                <span class="addr-body">
+                  <span class="addr-top"><b>{{ a.label }}</b><span>{{ a.name }}</span></span>
+                  <small>{{ a.house }}, {{ a.area }}, {{ a.city }}{% if a.pincode %} {{ a.pincode }}{% endif %}</small>
+                  <small>+91 {{ a.phone }}</small>
+                </span>
+              </label>
+            {% endfor %}
+            <label class="addr-option">
+              <input type="radio" name="address_id" value="new" {{ 'checked' if not selected_id }}>
+              <span class="addr-body">
+                <span class="addr-top"><b>Add a new address</b></span>
+                <small>Fill the form below</small>
+              </span>
+            </label>
+          </div>
+        {% endif %}
+
+        <h3 class="subhead">{% if addresses %}New address{% else %}Where should we deliver?{% endif %}</h3>
+        <div class="import-row">
+          <input type="text" data-import-url inputmode="url" autocomplete="off"
+                 placeholder="Paste a Toing / Maps share link" aria-label="Address share link">
+          <button class="btn ghost" type="button" data-import>Import</button>
+        </div>
+        <p class="note" data-import-msg hidden></p>
+        <div class="fields">
+          <label class="field wide">
+            <span>Receiver name</span>
+            <input name="name" value="{{ address.get('name', '') }}" autocomplete="name">
+          </label>
+          <label class="field wide">
+            <span>Mobile number</span>
+            <div class="phone-input">
+              <span class="cc">+91</span>
+              <input name="phone" value="{{ address.get('phone', '') }}" inputmode="numeric"
+                     autocomplete="tel" maxlength="10" placeholder="10-digit number">
+            </div>
+          </label>
+          <label class="field wide">
+            <span>House / flat / building</span>
+            <input name="house" value="{{ address.get('house', '') }}" autocomplete="address-line1">
+          </label>
+          <label class="field wide">
+            <span>Area / locality</span>
+            <input name="area" value="{{ address.get('area', '') or loc.title }}" autocomplete="address-line2">
+          </label>
+          <label class="field">
+            <span>City</span>
+            <input name="city" value="{{ address.get('city') or 'Hyderabad' }}" autocomplete="address-level2">
+          </label>
+          <label class="field">
+            <span>Pincode <em>optional</em></span>
+            <input name="pincode" value="{{ address.get('pincode', '') }}" inputmode="numeric" autocomplete="postal-code">
+          </label>
+        </div>
+        <div class="label-row" role="radiogroup" aria-label="Address label">
+          {% for opt in ['Home', 'Work', 'Other'] %}
+            <label class="label-chip">
+              <input type="radio" name="label" value="{{ opt }}" {{ 'checked' if loop.first }}>
+              <span>{{ opt }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Delivery instructions</h2>
+        <div class="instr-chips">
+          {% for note in note_options %}
+            <label class="instr-chip">
+              <input type="checkbox" name="note" value="{{ note }}" {{ 'checked' if note in instructions }}>
+              <span>{{ note }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        <label class="field">
+          <span>Note for the rider <em>optional</em></span>
+          <input name="instruction_note" maxlength="120" placeholder="e.g. Gate code 4321" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="card">
+        <h2>Payment</h2>
+        <div class="pay-list">
+          {% for value, label, hint in payments %}
+            <label class="pay-option">
+              <input type="radio" name="payment" value="{{ value }}" {{ 'checked' if loop.first }}>
+              <span class="pay-body"><b>{{ label }}</b><small>{{ hint }}</small></span>
+            </label>
+          {% endfor %}
+        </div>
+        <p class="note">Payment and delivery happen in the Toing app. This preview records the order and its exact bill; it never charges you.</p>
+      </section>
+    </div>
+
+    <aside class="checkout-aside">
+      <section class="card">
+        <h2>{{ cart.restaurant.name }}</h2>
+        <ul class="mini-items">
+          {% for l in cart.lines %}
+            <li><span>{{ l.name }} × {{ l.qty }}</span><b>{{ (l.price * l.qty)|money }}</b></li>
+          {% endfor %}
+        </ul>
+        {{ bill_lines(bill) }}
+        {% if bill.refer_msg %}<p class="note">{{ bill.refer_msg }}</p>{% endif %}
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block ctabar %}
+<div class="cta-bar">
+  <div class="cta-bar-inner">
+    <div class="cta-info">
+      <b>To pay</b>
+      <span>{{ bill.total|money }}</span>
+    </div>
+    <button class="cta-btn" type="submit" form="checkoutForm">Place order</button>
+  </div>
+</div>
+{% endblock %}

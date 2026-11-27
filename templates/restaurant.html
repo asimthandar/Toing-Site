@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_parts.html" import dish_row, cart_bar with context %}
+{% block title %}{{ r.name if r else 'Restaurant' }} — Toing{% endblock %}
+{% block bodyclass %}{{ 'with-cta' if cart.count }}{% endblock %}
+
+{% block content %}
+{% if unavailable %}
+  <a class="icon-back" href="{{ url_for('home') }}">← Home</a>
+  <div class="state">
+    <div class="state-icon">📍</div>
+    <h3>Not available here</h3>
+    <p>This restaurant is not in the live list for {{ loc.title }} right now. Pick another area or browse what is delivering.</p>
+    <a class="btn primary" href="{{ url_for('home') }}">Browse restaurants</a>
+  </div>
+{% else %}
+<section class="rhead">
+  <div class="rhead-media">
+    {% if r.imageId %}
+      <img src="{{ img(r.imageId, 1000) }}" alt="{{ r.name }}" width="1000" height="560">
+    {% else %}
+      <div class="ph">🍽</div>
+    {% endif %}
+    <a class="icon-back floating" href="{{ url_for('home') }}" aria-label="Back to restaurants">←</a>
+    <form class="fav-form inline" method="post" action="{{ url_for('favorites_toggle') }}">
+      <input type="hidden" name="restaurant_id" value="{{ r.id }}">
+      <input type="hidden" name="name" value="{{ r.name }}">
+      <input type="hidden" name="cuisines" value="{{ r.cuisines|join(',') }}">
+      <input type="hidden" name="area" value="{{ r.areaName or '' }}">
+      <input type="hidden" name="rating" value="{{ r.avgRating or '' }}">
+      <input type="hidden" name="img" value="{{ r.imageId or '' }}">
+      <input type="hidden" name="sla" value="{{ r.slaString or '' }}">
+      <input type="hidden" name="fee" value="{{ '' if r.get('deliveryFee') is none else r.get('deliveryFee') }}">
+      <input type="hidden" name="offer" value="{{ r.discountHeader or '' }}">
+      <input type="hidden" name="next" value="{{ request.full_path }}">
+      <button class="fav-btn {{ 'on' if r.id in fav_ids }}" type="submit"
+              aria-label="{{ 'Remove from favourites' if r.id in fav_ids else 'Save to favourites' }}">♥</button>
+    </form>
+  </div>
+  <div class="rhead-body">
+    <div class="rhead-top">
+      <h1>{{ r.name }}</h1>
+      {% if r.avgRating %}<span class="rating">{{ r.avgRating }} ★</span>{% endif %}
+    </div>
+    <p class="rcard-meta">{{ r.cuisines|join(', ') }}</p>
+    <p class="rhead-facts">
+      {{ r.areaName }}{% if r.slaString %} · {{ r.slaString }}{% endif %}{% if r.costForTwoMessage %} · {{ r.costForTwoMessage }}{% endif %}
+    </p>
+    {% if r.discountHeader %}
+      <p class="rhead-offer"><b>{{ r.discountHeader }}</b>{% if r.discountSubHeader %} {{ r.discountSubHeader }}{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2>Menu</h2>
+    {% if dishes %}<span class="count">{{ dishes|length }} dishes</span>{% endif %}
+  </div>
+
+  <form class="menu-tools" method="get" action="{{ url_for('restaurant_page', restaurant_id=r.id) }}" role="search">
+    {% for key in ('name', 'cuisines', 'area', 'rating', 'img') %}
+      {% if request.args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ request.args.get(key) }}">{% endif %}
+    {% endfor %}
+    {% if menu_cat %}<input type="hidden" name="cat" value="{{ menu_cat }}">{% endif %}
+    <input type="search" name="mq" value="{{ menu_q }}" placeholder="Search in this menu" aria-label="Search in this menu" autocomplete="off">
+    <button class="btn ghost" type="submit">Search</button>
+  </form>
+
+  {% if menu_cats|length > 1 %}
+    <div class="cat-nav" aria-label="Menu categories">
+      <a class="{{ 'on' if not menu_cat }}" href="{{ menu_url(cat=None) }}">All</a>
+      {% for c in menu_cats %}
+        <a class="{{ 'on' if menu_cat == c }}" href="{{ menu_url(cat=c) }}">{{ c }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {% if not all_dishes %}
+    <div class="state">
+      <div class="state-icon">🧑‍🍳</div>
+      <h3>No live dishes right now</h3>
+      <p>{{ note }}</p>
+      <a class="btn primary" href="{{ url_for('search_page', q=r.name) }}">Search {{ r.name }}</a>
+      <p class="note">Swiggy blocks the full menu endpoint server-side, so a restaurant's dishes come from the live dish search — and that index only holds part of every menu.</p>
+    </div>
+  {% elif not dishes %}
+    <div class="state">
+      <div class="state-icon">🔍</div>
+      <h3>No dishes match</h3>
+      <p>{% if menu_q %}Nothing in this menu matches “{{ menu_q }}”.{% else %}No dishes in this category right now.{% endif %}</p>
+      <a class="btn" href="{{ menu_url(mq=None, cat=None) }}">Clear menu filters</a>
+    </div>
+  {% else %}
+    {% for g in groups %}
+      <div class="menu-block">
+        <h3 class="menu-cat" id="{{ g.slug }}">{{ g.name }}</h3>
+        <div class="dish-list">
+          {% for d in g.dishes %}{{ dish_row(d, r, qty, request.full_path ~ '#' ~ g.slug) }}{% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block ctabar %}{{ cart_bar(cart) }}{% endblock %}

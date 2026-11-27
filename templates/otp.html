@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Verify OTP — Toing{% endblock %}
+{% block bodyclass %}auth-page{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-hero">
+    <span class="auth-mark">T</span>
+    <h1>Enter the OTP</h1>
+    <p class="auth-sub">
+      Sent to <b>+91 {{ pending.mobile }}</b>{% if pending.round and pending.round > 1 %} (fresh code){% endif %}.
+      It can take a few seconds to arrive.
+    </p>
+  </div>
+
+  <form class="auth-form" method="post" action="{{ url_for('login_otp') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field">
+      <span>One-time password</span>
+      <input class="otp-input" name="otp" value="{{ otp }}" inputmode="numeric" pattern="[0-9]*"
+             autocomplete="one-time-code" maxlength="8" placeholder="••••" required autofocus>
+    </label>
+    <button class="btn primary block" type="submit">Verify &amp; log in</button>
+  </form>
+
+  <div class="auth-links">
+    <form method="post" action="{{ url_for('login_resend') }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="link-btn" type="submit">Resend OTP</button>
+    </form>
+    <span class="sep">·</span>
+    <a class="link-btn" href="{{ url_for('login') }}">Change number</a>
+  </div>
+</section>
+{% endblock %}
