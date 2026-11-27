@@ -841,6 +841,77 @@ def _latlng_from_text(text):
     return None, None
 
 
+
+# ---------------------------------------------------------------- Bytes fetch (for protobuf / binary responses)
+def _cffi_bytes_attempt(method, url, headers=None, timeout=20, proxy=None):
+    """curl_cffi attempt returning raw bytes. See _cffi_attempt."""
+    cls = _cffi_session_cls()
+    if cls is None:
+        return None
+    proxies = {"http": proxy, "https": proxy} if proxy else None
+    sess = cls(impersonate="chrome124", timeout=timeout)
+    try:
+        resp = sess.request(method, url, headers=headers or {}, proxies=proxies,
+                            allow_redirects=True)
+        return resp.status_code, resp.content, dict(resp.headers), str(resp.url)
+    finally:
+        try:
+            sess.close()
+        except Exception:
+            pass
+
+
+def http_bytes(method, url, headers=None, timeout=20, proxy_override=None):
+    """Like http_json but returns raw bytes. Returns (status, bytes, headers)."""
+    deadline = time.monotonic() + timeout
+    last_err = None
+    tried_proxy = False
+    for proxy in _proxy_candidates(proxy_override):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.5:
+            break
+        direct = proxy is None
+        if proxy:
+            tried_proxy = True
+            attempt_timeout = min(remaining, 8)
+        else:
+            attempt_timeout = remaining
+        # curl_cffi first
+        try:
+            res = _cffi_bytes_attempt(method, url, headers=headers,
+                                     timeout=attempt_timeout, proxy=proxy)
+        except Exception as e:
+            last_err = e
+            res = None
+            if not direct:
+                continue
+        if res is not None:
+            status, content, resp_headers, _final = res
+            _record_route("curl_cffi", proxy)
+            return status, content, resp_headers
+        # urllib fallback
+        try:
+            req = urllib.request.Request(url, headers=headers or {}, method=method)
+            opener = None
+            if proxy:
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+            resp = (opener.open(req, timeout=attempt_timeout) if opener
+                    else urllib.request.urlopen(req, timeout=attempt_timeout))
+            with resp:
+                content = resp.read()
+                _record_route("urllib", proxy)
+                return resp.status, content, dict(resp.headers)
+        except urllib.error.HTTPError as e:
+            _record_route("urllib", proxy)
+            return e.code, e.read(), dict(e.headers)
+        except Exception as e:
+            last_err = e
+            continue
+    suffix = (" (proxy bhi try hua, phir direct — dono fail)"
+              if tried_proxy else "")
+    return None, b"", {}
+
 def resolve_shared_link(url, proxy_override=None):
     """Follow a pasted share link FOR REAL and resolve it to an address.
 
